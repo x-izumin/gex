@@ -19,7 +19,7 @@ jobs:
       env:
         GOPATH: /home/runner/go
 
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - run: go mod download
 
@@ -47,7 +47,7 @@ jobs:
       with:
         go-version: stable
 
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - run: go mod download
 
