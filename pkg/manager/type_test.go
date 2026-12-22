@@ -74,7 +74,7 @@ func TestDetectType(t *testing.T) {
 			root:   filepath.Dir(wd),
 		},
 		{
-			test: "dep",
+			test: "dep - no longer detected",
 			fs: func() afero.Fs {
 				fs := createFS(t)
 				path := filepath.Join(wd, "Gopkg.toml")
@@ -82,11 +82,11 @@ func TestDetectType(t *testing.T) {
 				return fs
 			}(),
 			execer: createExec(t, ""),
-			typ:    manager.TypeDep,
+			typ:    manager.TypeModules,
 			root:   wd,
 		},
 		{
-			test: "dep from subdirectory",
+			test: "dep from subdirectory - no longer detected",
 			fs: func() afero.Fs {
 				fs := createFS(t)
 				path := filepath.Join(filepath.Dir(wd), "Gopkg.toml")
@@ -94,14 +94,15 @@ func TestDetectType(t *testing.T) {
 				return fs
 			}(),
 			execer: createExec(t, ""),
-			typ:    manager.TypeDep,
-			root:   filepath.Dir(wd),
+			typ:    manager.TypeModules,
+			root:   wd,
 		},
 		{
 			test:   "unknown",
 			fs:     createFS(t),
 			execer: createExec(t, ""),
-			typ:    manager.TypeUnknown,
+			typ:    manager.TypeModules,
+			root:   wd,
 		},
 	}
 

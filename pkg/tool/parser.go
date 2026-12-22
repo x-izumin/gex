@@ -16,16 +16,14 @@ type Parser interface {
 }
 
 // NewParser creates a new parser instance.
-func NewParser(fs afero.Fs, mType manager.Type) Parser {
+func NewParser(fs afero.Fs, _ ...manager.Type) Parser {
 	return &parserImpl{
-		fs:    fs,
-		mType: mType,
+		fs: fs,
 	}
 }
 
 type parserImpl struct {
-	fs    afero.Fs
-	mType manager.Type
+	fs afero.Fs
 }
 
 func (p *parserImpl) Parse(path string) (*Manifest, error) {
@@ -48,5 +46,5 @@ func (p *parserImpl) Parse(path string) (*Manifest, error) {
 		}
 	}
 
-	return NewManifest(tools, p.mType), nil
+	return NewManifest(tools), nil
 }

@@ -2,17 +2,13 @@ package gex
 
 import (
 	"io"
-	"io/ioutil"
 	"log"
 	"os"
 
 	"github.com/izumin5210/execx"
-	"github.com/pkg/errors"
 	"github.com/spf13/afero"
 
 	"github.com/x-izumin/gex/pkg/manager"
-	"github.com/x-izumin/gex/pkg/manager/dep"
-	"github.com/x-izumin/gex/pkg/manager/mod"
 	"github.com/x-izumin/gex/pkg/tool"
 )
 
@@ -52,7 +48,7 @@ func createDefaultConfig() *Config {
 		WorkingDir:   wd,
 		ManifestName: "tools.go",
 		BinDirName:   "bin",
-		Logger:       log.New(ioutil.Discard, "", 0),
+		Logger:       log.New(io.Discard, "", 0),
 	}
 	cfg.ManagerType, cfg.RootDir = manager.DetectType(cfg.WorkingDir, cfg.FS, cfg.Exec)
 	return cfg
@@ -62,12 +58,10 @@ func createDefaultConfig() *Config {
 func (c *Config) Create() (tool.Repository, error) {
 	c.setDefaultsIfNeeded()
 
-	manager, executor, err := c.createManager()
-	if err != nil {
-		return nil, errors.WithStack(err)
-	}
+	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
+	m := manager.NewModManager(executor)
 
-	return tool.NewRepository(executor, manager, c.ManagerType, &tool.Config{
+	return tool.NewRepository(executor, m, c.ManagerType, &tool.Config{
 		FS:           c.FS,
 		WorkingDir:   c.WorkingDir,
 		RootDir:      c.RootDir,
@@ -118,26 +112,4 @@ func (c *Config) setDefaultsIfNeeded() {
 			c.RootDir = rootDir
 		}
 	}
-}
-
-func (c *Config) createManager() (
-	manager.Interface,
-	manager.Executor,
-	error,
-) {
-	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
-	var (
-		m manager.Interface
-	)
-
-	switch c.ManagerType {
-	case manager.TypeModules:
-		m = mod.NewManager(executor)
-	case manager.TypeDep:
-		m = dep.NewManager(executor, c.RootDir, c.WorkingDir)
-	default:
-		return nil, nil, errors.New("failed to detect a dependencies management tool")
-	}
-
-	return m, executor, nil
 }
