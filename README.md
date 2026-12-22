@@ -28,7 +28,7 @@ Add a new tool to dependencies:
 $ gex --add github.com/golang/mock/mockgen
 ```
 
-The tool will be managed in `tools.go` and its version will be managed by [Modules](https://github.com/golang/go/wiki/Modules) or [dep](https://golang.github.io/dep/).
+The tool will be managed in `tools.go` and its version will be managed by [Modules](https://github.com/golang/go/wiki/Modules).
 
 ```
 $ cat tools.go
@@ -89,8 +89,3 @@ You can download prebuilt binaries for each platform in the [releases](https://g
 ```console
 $ go get github.com/x-izumin/gex/cmd/gex
 ```
-
-
-## Requirements
-
-gex depends on [dep](https://golang.github.io/dep/) or [Modules](https://github.com/golang/go/wiki/Modules) to manage tool dependencies,
