@@ -75,7 +75,8 @@ func run() error {
 		printHelp(os.Stdout)
 	case flagBuild:
 		err = toolRepo.BuildAll(ctx)
-		if errs := asBuildErrors(err); errs != nil {
+		var errs *tool.BuildErrors
+		if errors.As(err, &errs) {
 			for _, err := range errs.Errs {
 				fmt.Fprintln(os.Stdout, err.Error())
 			}
