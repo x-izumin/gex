@@ -39,18 +39,8 @@ func TestMain(m *testing.M) {
 	defer os.Exit(exitCode)
 }
 
-func TestGex_Mod(t *testing.T) {
-	invokeE2ETest(t, TestModeMod)
-}
-
-func TestGex_Dep(t *testing.T) {
-	invokeE2ETest(t, TestModeDep)
-}
-
-func invokeE2ETest(t *testing.T, tm TestMode) {
-	t.Helper()
-
-	tc := CreateTestContext(t, tm, debug)
+func TestGex(t *testing.T) {
+	tc := CreateTestContext(t, debug)
 	defer tc.Close(t)
 
 	t.Run("add first tool", func(t *testing.T) {

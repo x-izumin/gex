@@ -55,6 +55,6 @@ import (
 //  go generate ./tools.go
 //
 {{- range $t := .Tools}}
-//go:generate go build -v -o=./bin/{{$t.Name}} {{if $.ManagerType.Vendor}}./vendor/{{end}}{{$t}}
+//go:generate go build -v -o=./bin/{{$t.Name}} {{$t}}
 {{- end}}
 `))

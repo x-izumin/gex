@@ -21,22 +21,34 @@ type Repository interface {
 type repositoryImpl struct {
 	*Config
 
-	parser      Parser
-	writer      Writer
-	executor    manager.Executor
-	manager     manager.Interface
-	managerType manager.Type
+	parser   Parser
+	writer   Writer
+	executor manager.Executor
+	manager  *manager.ModManager
 }
 
 // NewRepository creates a new Repository instance.
-func NewRepository(executor manager.Executor, manager manager.Interface, managerType manager.Type, cfg *Config) Repository {
+//
+// Deprecated: Use [NewRepository2] instead.
+func NewRepository(executor manager.Executor, m manager.Interface, managerType manager.Type, cfg *Config) Repository {
+	mm, ok := m.(*manager.ModManager)
+	if !ok {
+		panic("manager must be *manager.ModManager")
+	}
+	if managerType != manager.TypeModules {
+		panic("managerType must be manager.TypeModules")
+	}
+	return NewRepository2(executor, mm, cfg)
+}
+
+// NewRepository2 creates a new Repository instance.
+func NewRepository2(executor manager.Executor, m *manager.ModManager, cfg *Config) Repository {
 	return &repositoryImpl{
-		Config:      cfg,
-		parser:      NewParser(cfg.FS, managerType),
-		writer:      NewWriter(cfg.FS),
-		executor:    executor,
-		manager:     manager,
-		managerType: managerType,
+		Config:   cfg,
+		parser:   NewParser(cfg.FS),
+		writer:   NewWriter(cfg.FS),
+		executor: executor,
+		manager:  m,
 	}
 }
 
@@ -64,7 +76,7 @@ func (r *repositoryImpl) Add(ctx context.Context, pkgs ...string) error {
 
 	m, err := r.parser.Parse(r.ManifestPath())
 	if err != nil {
-		m = NewManifest([]Tool{}, r.managerType)
+		m = NewManifest([]Tool{})
 	}
 
 	tools := make([]Tool, len(pkgs))

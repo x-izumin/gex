@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -16,15 +15,14 @@ import (
 	"golang.org/x/tools/go/packages/packagestest"
 )
 
-func CreateTestContext(t *testing.T, mode TestMode, debug bool) *TestContext {
+func CreateTestContext(t *testing.T, debug bool) *TestContext {
 	t.Helper()
-	tc := &TestContext{mode: mode, debug: debug}
+	tc := &TestContext{debug: debug}
 	tc.setupSandbox(t)
 	return tc
 }
 
 type TestContext struct {
-	mode     TestMode
 	exported *packagestest.Exported
 	debug    bool
 	closers  []func(t *testing.T)
@@ -33,7 +31,7 @@ type TestContext struct {
 func (tc *TestContext) setupSandbox(t *testing.T) {
 	t.Helper()
 
-	tc.exported = packagestest.Export(t, tc.mode.Exporter(), []packagestest.Module{
+	tc.exported = packagestest.Export(t, packagestest.Modules, []packagestest.Module{
 		{Name: "sampleapp", Files: map[string]interface{}{".keep": "", "main.go": "package main"}},
 	})
 	tc.closers = append(tc.closers, func(t *testing.T) {
@@ -44,20 +42,7 @@ func (tc *TestContext) setupSandbox(t *testing.T) {
 		tc.exported.Cleanup()
 	})
 
-	if tc.mode == TestModeDep {
-		tc.exported.Config.Dir = filepath.Join(tc.exported.Config.Dir, "sampleapp")
-	}
-
 	t.Logf("root directory: %s", tc.rootDir())
-
-	switch tc.mode {
-	case TestModeMod:
-		// no-op
-	case TestModeDep:
-		tc.ExecCmd(t, "dep", "init", "-v")
-	default:
-		panic("unreachable")
-	}
 }
 
 func (tc *TestContext) Close(t *testing.T) {
@@ -79,9 +64,6 @@ func (tc *TestContext) environ() []string {
 	for _, kv := range tc.exported.Config.Env {
 		if strings.HasPrefix(kv, "GOPROXY=") {
 			continue
-		}
-		if tc.mode == TestModeDep && runtime.GOOS == "darwin" && strings.HasPrefix(kv, "GOPATH=/var") {
-			kv = strings.Replace(kv, "GOPATH=/var", "GOPATH=/private/var", 1)
 		}
 		env = append(env, kv)
 	}
