@@ -50,7 +50,3 @@ func (m *Manifest) Tools() []Tool {
 	}
 	return ts
 }
-
-func (m *Manifest) addTool(t Tool) {
-	m.toolMap[t.Name()] = t
-}

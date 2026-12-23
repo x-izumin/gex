@@ -3,7 +3,6 @@ package manager_test
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -11,17 +10,13 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/izumin5210/execx"
 	"github.com/spf13/afero"
-
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
 func TestDetectType(t *testing.T) {
 	wd := "/go/src/awesomeapp/foobar"
 
-	if v, ok := os.LookupEnv("GO111MODULE"); ok {
-		defer func() { os.Setenv("GO111MODULE", v) }()
-		os.Unsetenv("GO111MODULE")
-	}
+	t.Setenv("GO111MODULE", "")
 
 	checkGoEnvCmd := func(t *testing.T, args []string) {
 		t.Helper()
@@ -48,7 +43,7 @@ func TestDetectType(t *testing.T) {
 	createFS := func(t *testing.T) afero.Fs {
 		t.Helper()
 		fs := afero.NewMemMapFs()
-		dieIf(t, fs.MkdirAll(wd, 0755))
+		dieIf(t, fs.MkdirAll(wd, 0o755))
 		return fs
 	}
 
@@ -78,7 +73,7 @@ func TestDetectType(t *testing.T) {
 			fs: func() afero.Fs {
 				fs := createFS(t)
 				path := filepath.Join(wd, "Gopkg.toml")
-				dieIf(t, afero.WriteFile(fs, path, []byte(""), 0644))
+				dieIf(t, afero.WriteFile(fs, path, []byte(""), 0o644))
 				return fs
 			}(),
 			execer: createExec(t, ""),
@@ -90,7 +85,7 @@ func TestDetectType(t *testing.T) {
 			fs: func() afero.Fs {
 				fs := createFS(t)
 				path := filepath.Join(filepath.Dir(wd), "Gopkg.toml")
-				dieIf(t, afero.WriteFile(fs, path, []byte(""), 0644))
+				dieIf(t, afero.WriteFile(fs, path, []byte(""), 0o644))
 				return fs
 			}(),
 			execer: createExec(t, ""),

@@ -7,12 +7,11 @@ import (
 
 	"github.com/izumin5210/execx"
 	"github.com/spf13/afero"
-
 	"github.com/x-izumin/gex/pkg/manager"
 	"github.com/x-izumin/gex/pkg/tool"
 )
 
-// Config specifies the configration for managing development tools.
+// Config specifies the configuration for managing development tools.
 type Config struct {
 	OutWriter io.Writer
 	ErrWriter io.Writer
@@ -54,7 +53,7 @@ func createDefaultConfig() *Config {
 	return cfg
 }
 
-// Create creates a new instance of tool.Repository to manage developemnt tools.
+// Create creates a new instance of tool.Repository to manage development tools.
 func (c *Config) Create() (tool.Repository, error) {
 	c.setDefaultsIfNeeded()
 
