@@ -17,8 +17,9 @@ func (e *BuildError) Error() string {
 	return fmt.Sprintf("failed to build %s: %s", e.Tool.Name(), e.Err)
 }
 
-type BuildErrors struct {
+type BuildErrors struct { //nolint:errname
 	sync.RWMutex
+
 	Errs []*BuildError
 }
 
@@ -37,7 +38,7 @@ func (e *BuildErrors) Error() string {
 	b.WriteString("failed to build ")
 	b.WriteString(e.Errs[0].Tool.Name())
 	if n := len(e.Errs); n > 1 {
-		b.WriteString(fmt.Sprintf(" (and %d tool(s))", n))
+		fmt.Fprintf(&b, " (and %d tool(s))", n)
 	}
 	b.WriteString(": ")
 	b.WriteString(e.Errs[0].Err.Error())

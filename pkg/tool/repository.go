@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"github.com/pkg/errors"
-
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
@@ -21,6 +20,7 @@ type Repository interface {
 
 type repositoryImpl struct {
 	*Config
+
 	parser      Parser
 	writer      Writer
 	executor    manager.Executor

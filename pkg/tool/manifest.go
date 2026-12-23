@@ -42,13 +42,9 @@ func (m *Manifest) Tools() []Tool {
 		s = append(s, string(t))
 	}
 	sort.StringSlice(s).Sort()
-	ts := make([]Tool, n, n)
+	ts := make([]Tool, n)
 	for i, t := range s {
 		ts[i] = Tool(t)
 	}
 	return ts
-}
-
-func (m *Manifest) addTool(t Tool) {
-	m.toolMap[t.Name()] = t
 }
