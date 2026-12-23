@@ -16,7 +16,7 @@ type Parser interface {
 }
 
 // NewParser creates a new parser instance.
-func NewParser(fs afero.Fs, _ ...manager.Type) Parser {
+func NewParser(fs afero.Fs, _ ...manager.Type) Parser { //nolint:staticcheck
 	return &parserImpl{
 		fs: fs,
 	}

@@ -24,7 +24,7 @@ type Config struct {
 	RootDir      string
 	ManifestName string
 	BinDirName   string
-	ManagerType  manager.Type
+	ManagerType  manager.Type //nolint:staticcheck
 
 	Verbose bool
 	Logger  *log.Logger
@@ -60,7 +60,7 @@ func (c *Config) Create() (tool.Repository, error) {
 	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
 	m := manager.NewModManager(executor)
 
-	return tool.NewRepository(executor, m, c.ManagerType, &tool.Config{
+	return tool.NewRepository2(executor, m, &tool.Config{
 		FS:           c.FS,
 		WorkingDir:   c.WorkingDir,
 		RootDir:      c.RootDir,

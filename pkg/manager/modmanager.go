@@ -6,19 +6,19 @@ import (
 	"github.com/pkg/errors"
 )
 
-// NewModManager creates an [Interface] instance to build tools vendored with Modules.
-func NewModManager(executor Executor) *ModManager {
-	return &ModManager{
-		executor: executor,
-	}
-}
-
 // ModManager is an implementation of [Interface] for Go Modules.
 type ModManager struct {
 	executor Executor
 }
 
 var _ Interface = (*ModManager)(nil)
+
+// NewModManager creates an [Interface] instance to build tools vendored with Modules.
+func NewModManager(executor Executor) *ModManager {
+	return &ModManager{
+		executor: executor,
+	}
+}
 
 func (m *ModManager) Add(ctx context.Context, pkgs []string, verbose bool) error {
 	args := []string{"get"}
