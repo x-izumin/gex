@@ -2,21 +2,19 @@ package gex
 
 import (
 	"io"
-	"io/ioutil"
 	"log"
 	"os"
 
 	"github.com/izumin5210/execx"
 	"github.com/pkg/errors"
 	"github.com/spf13/afero"
-
 	"github.com/x-izumin/gex/pkg/manager"
 	"github.com/x-izumin/gex/pkg/manager/dep"
 	"github.com/x-izumin/gex/pkg/manager/mod"
 	"github.com/x-izumin/gex/pkg/tool"
 )
 
-// Config specifies the configration for managing development tools.
+// Config specifies the configuration for managing development tools.
 type Config struct {
 	OutWriter io.Writer
 	ErrWriter io.Writer
@@ -52,13 +50,13 @@ func createDefaultConfig() *Config {
 		WorkingDir:   wd,
 		ManifestName: "tools.go",
 		BinDirName:   "bin",
-		Logger:       log.New(ioutil.Discard, "", 0),
+		Logger:       log.New(io.Discard, "", 0),
 	}
 	cfg.ManagerType, cfg.RootDir = manager.DetectType(cfg.WorkingDir, cfg.FS, cfg.Exec)
 	return cfg
 }
 
-// Create creates a new instance of tool.Repository to manage developemnt tools.
+// Create creates a new instance of tool.Repository to manage development tools.
 func (c *Config) Create() (tool.Repository, error) {
 	c.setDefaultsIfNeeded()
 
@@ -126,15 +124,15 @@ func (c *Config) createManager() (
 	error,
 ) {
 	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
-	var (
-		m manager.Interface
-	)
+	var m manager.Interface
 
 	switch c.ManagerType {
 	case manager.TypeModules:
 		m = mod.NewManager(executor)
 	case manager.TypeDep:
 		m = dep.NewManager(executor, c.RootDir, c.WorkingDir)
+	case manager.TypeUnknown:
+		fallthrough
 	default:
 		return nil, nil, errors.New("failed to detect a dependencies management tool")
 	}

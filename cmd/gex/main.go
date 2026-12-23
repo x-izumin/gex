@@ -82,7 +82,7 @@ func run() error {
 			}
 			return errors.New("failed to build tools")
 		}
-		return err
+		return err //nolint:wrapcheck
 	case flagInit:
 		err = toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
 	case flagRegen:
@@ -109,8 +109,7 @@ func printHelp(w io.Writer) {
 	pflag.PrintDefaults()
 }
 
-var (
-	helpText = `The implementation of clarify best practice for tool dependencies.
+var helpText = `The implementation of clarify best practice for tool dependencies.
 
 See https://github.com/golang/go/issues/25922#issuecomment-412992431
 
@@ -121,4 +120,3 @@ Usage:
   gex [command] [args]      Execute a tool
 
 Flags:`
-)

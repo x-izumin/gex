@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
-
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
@@ -103,9 +102,11 @@ func (m *managerImpl) pickNewPackages(ctx context.Context, pkgs []string) ([]str
 func (m *managerImpl) getExistingPackageSet(ctx context.Context) (map[string]struct{}, error) {
 	out, err := m.executor.Output(ctx, "dep", "status", "-json")
 	if err != nil {
-		return make(map[string]struct{}), nil
+		return make(map[string]struct{}), nil //nolint:nilerr
 	}
-	pkgs := []struct{ ProjectRoot string }{}
+	pkgs := []struct {
+		ProjectRoot string `json:"projectRoot"`
+	}{}
 	err = json.Unmarshal(out, &pkgs)
 	if err != nil {
 		return nil, errors.WithStack(err)

@@ -5,7 +5,6 @@ import (
 
 	"github.com/bradleyjkemp/cupaloy/v2"
 	"github.com/spf13/afero"
-
 	"github.com/x-izumin/gex/pkg/manager"
 	"github.com/x-izumin/gex/pkg/tool"
 )

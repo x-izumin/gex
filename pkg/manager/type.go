@@ -28,6 +28,8 @@ func (t Type) String() string {
 		return "mod"
 	case TypeDep:
 		return "dep"
+	case TypeUnknown:
+		fallthrough
 	default:
 		return "unknown"
 	}
