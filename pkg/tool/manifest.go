@@ -2,8 +2,6 @@ package tool
 
 import (
 	"sort"
-
-	"github.com/x-izumin/gex/pkg/manager"
 )
 
 // Manifest contains tool list
@@ -12,18 +10,13 @@ type Manifest struct {
 }
 
 // NewManifest creates a new Manifest instance.
-func NewManifest(tools []Tool, _ ...manager.Type) *Manifest { //nolint:staticcheck
+func NewManifest(tools []Tool) *Manifest {
 	toolMap := make(map[string]Tool, len(tools))
 	for _, t := range tools {
 		toolMap[t.Name()] = t
 	}
 	return &Manifest{toolMap: toolMap}
 }
-
-// ManagerType returns the manager type of the manifest.
-//
-// Deprecated: it always returns [manger.TypeModules] and is unnecessary.
-func (m *Manifest) ManagerType() manager.Type { return manager.TypeModules }
 
 // AddTool adds a new tool to the manifest.
 func (m *Manifest) AddTool(tool Tool) {

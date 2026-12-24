@@ -11,8 +11,6 @@ type ModManager struct {
 	executor Executor
 }
 
-var _ Interface = (*ModManager)(nil)
-
 // NewModManager creates an [Interface] instance to build tools vendored with Modules.
 func NewModManager(executor Executor) *ModManager {
 	return &ModManager{

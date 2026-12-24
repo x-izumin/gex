@@ -9,22 +9,18 @@ import (
 )
 
 // Writer creates a tool file to manage tool dependencies.
-type Writer interface {
-	Write(path string, m *Manifest) error
+type Writer struct {
+	fs afero.Fs
 }
 
 // NewWriter creates a new Writer instance.
-func NewWriter(fs afero.Fs) Writer {
-	return &writerImpl{
+func NewWriter(fs afero.Fs) *Writer {
+	return &Writer{
 		fs: fs,
 	}
 }
 
-type writerImpl struct {
-	fs afero.Fs
-}
-
-func (w *writerImpl) Write(path string, m *Manifest) error {
+func (w *Writer) Write(path string, m *Manifest) error {
 	buf := new(bytes.Buffer)
 	err := toolsGoTemplate.Execute(buf, m)
 	if err != nil {

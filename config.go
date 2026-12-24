@@ -1,6 +1,7 @@
 package gex
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -24,16 +25,12 @@ type Config struct {
 	RootDir      string
 	ManifestName string
 	BinDirName   string
-	ManagerType  manager.Type //nolint:staticcheck
 
 	Verbose bool
 	Logger  *log.Logger
 }
 
-// Default contains default configuration.
-var Default = createDefaultConfig()
-
-func createDefaultConfig() *Config {
+func CreateDefaultConfig() *Config {
 	wd, _ := os.Getwd()
 	if wd == "" {
 		wd = "."
@@ -49,18 +46,21 @@ func createDefaultConfig() *Config {
 		BinDirName:   "bin",
 		Logger:       log.New(io.Discard, "", 0),
 	}
-	cfg.ManagerType, cfg.RootDir = manager.DetectType(cfg.WorkingDir, cfg.FS, cfg.Exec)
 	return cfg
 }
 
 // Create creates a new instance of tool.Repository to manage development tools.
-func (c *Config) Create() (tool.Repository, error) {
+func (c *Config) Create() (*tool.Repository, error) {
 	c.setDefaultsIfNeeded()
+	err := c.InferRoot()
+	if err != nil {
+		return nil, err
+	}
 
 	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
 	m := manager.NewModManager(executor)
 
-	return tool.NewRepository2(executor, m, &tool.Config{
+	return tool.NewRepository(executor, m, &tool.Config{
 		FS:           c.FS,
 		WorkingDir:   c.WorkingDir,
 		RootDir:      c.RootDir,
@@ -71,8 +71,25 @@ func (c *Config) Create() (tool.Repository, error) {
 	}), nil
 }
 
+func (c *Config) InferRoot() error {
+	if c.RootDir != "" {
+		return nil
+	}
+	rootDir, err := manager.FindModRoot(c.WorkingDir, c.FS, c.Exec)
+	if err != nil {
+		return fmt.Errorf("error during module root inference: %w", err)
+	}
+	if rootDir != "" {
+		c.RootDir = rootDir
+	} else {
+		// If no module root is found, default to the working directory
+		c.RootDir = c.WorkingDir
+	}
+	return nil
+}
+
 func (c *Config) setDefaultsIfNeeded() {
-	d := createDefaultConfig()
+	d := CreateDefaultConfig()
 
 	if c.OutWriter == nil {
 		c.OutWriter = d.OutWriter
@@ -100,15 +117,5 @@ func (c *Config) setDefaultsIfNeeded() {
 	}
 	if c.Logger == nil {
 		c.Logger = d.Logger
-	}
-
-	if c.ManagerType == manager.TypeUnknown {
-		c.ManagerType, c.RootDir = manager.DetectType(c.WorkingDir, c.FS, c.Exec)
-	}
-
-	if rootDir, err := manager.FindRoot(c.WorkingDir, c.FS, c.ManifestName); err == nil {
-		if len(rootDir) > len(c.RootDir) {
-			c.RootDir = rootDir
-		}
 	}
 }

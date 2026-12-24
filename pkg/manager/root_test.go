@@ -13,7 +13,7 @@ import (
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
-func TestDetectType(t *testing.T) {
+func TestFindModRoot(t *testing.T) {
 	wd := "/go/src/awesomeapp/foobar"
 
 	t.Setenv("GO111MODULE", "")
@@ -48,24 +48,22 @@ func TestDetectType(t *testing.T) {
 	}
 
 	cases := []struct {
-		test   string
-		fs     afero.Fs
-		execer *execx.Executor
-		typ    manager.Type
-		root   string
+		test    string
+		fs      afero.Fs
+		execer  *execx.Executor
+		root    string
+		wantErr bool
 	}{
 		{
 			test:   "modules",
 			fs:     createFS(t),
 			execer: createExec(t, filepath.Join(wd, "go.mod")),
-			typ:    manager.TypeModules,
 			root:   wd,
 		},
 		{
 			test:   "modules from subdirectory",
 			fs:     createFS(t),
 			execer: createExec(t, filepath.Join(filepath.Dir(wd), "go.mod")),
-			typ:    manager.TypeModules,
 			root:   filepath.Dir(wd),
 		},
 		{
@@ -77,8 +75,7 @@ func TestDetectType(t *testing.T) {
 				return fs
 			}(),
 			execer: createExec(t, ""),
-			typ:    manager.TypeModules,
-			root:   wd,
+			root:   "",
 		},
 		{
 			test: "dep from subdirectory - no longer detected",
@@ -89,24 +86,28 @@ func TestDetectType(t *testing.T) {
 				return fs
 			}(),
 			execer: createExec(t, ""),
-			typ:    manager.TypeModules,
-			root:   wd,
+			root:   "",
 		},
 		{
 			test:   "unknown",
 			fs:     createFS(t),
 			execer: createExec(t, ""),
-			typ:    manager.TypeModules,
-			root:   wd,
+			root:   "",
 		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.test, func(t *testing.T) {
-			typ, root := manager.DetectType(wd, tc.fs, tc.execer)
+			root, err := manager.FindModRoot(wd, tc.fs, tc.execer)
 
-			if got, want := typ, tc.typ; got != want {
-				t.Errorf("Detected mode is %v, want %v", got, want)
+			if tc.wantErr {
+				if err == nil {
+					t.Errorf("should be error, but got nil")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("should not be error, got %v", err)
 			}
 
 			if got, want := root, tc.root; got != want {
