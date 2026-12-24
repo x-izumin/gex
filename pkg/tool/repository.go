@@ -10,40 +10,18 @@ import (
 )
 
 // Repository is an interface for managing and operating tools
-type Repository interface {
-	List(ctx context.Context) ([]Tool, error)
-	Add(ctx context.Context, pkgs ...string) error
-	Build(ctx context.Context, t Tool) (string, error)
-	BuildAll(ctx context.Context) error
-	Run(ctx context.Context, name string, args ...string) error
-}
-
-type repositoryImpl struct {
+type Repository struct {
 	*Config
 
-	parser   Parser
-	writer   Writer
+	parser   *Parser
+	writer   *Writer
 	executor manager.Executor
 	manager  *manager.ModManager
 }
 
 // NewRepository creates a new Repository instance.
-//
-// Deprecated: Use [NewRepository2] instead.
-func NewRepository(executor manager.Executor, m manager.Interface, managerType manager.Type, cfg *Config) Repository {
-	mm, ok := m.(*manager.ModManager)
-	if !ok {
-		panic("manager must be *manager.ModManager")
-	}
-	if managerType != manager.TypeModules {
-		panic("managerType must be manager.TypeModules")
-	}
-	return NewRepository2(executor, mm, cfg)
-}
-
-// NewRepository2 creates a new Repository instance.
-func NewRepository2(executor manager.Executor, m *manager.ModManager, cfg *Config) Repository {
-	return &repositoryImpl{
+func NewRepository(executor manager.Executor, m *manager.ModManager, cfg *Config) *Repository {
+	return &Repository{
 		Config:   cfg,
 		parser:   NewParser(cfg.FS),
 		writer:   NewWriter(cfg.FS),
@@ -52,7 +30,7 @@ func NewRepository2(executor manager.Executor, m *manager.ModManager, cfg *Confi
 	}
 }
 
-func (r *repositoryImpl) List(ctx context.Context) ([]Tool, error) {
+func (r *Repository) List(ctx context.Context) ([]Tool, error) {
 	m, err := r.getManifest()
 	if err != nil {
 		return nil, errors.WithStack(err)
@@ -61,7 +39,7 @@ func (r *repositoryImpl) List(ctx context.Context) ([]Tool, error) {
 	return m.Tools(), nil
 }
 
-func (r *repositoryImpl) Add(ctx context.Context, pkgs ...string) error {
+func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 	r.Log.Println("add", strings.Join(pkgs, ", "))
 
 	for _, pkg := range pkgs {
@@ -107,7 +85,7 @@ func (r *repositoryImpl) Add(ctx context.Context, pkgs ...string) error {
 	return nil
 }
 
-func (r *repositoryImpl) Build(ctx context.Context, t Tool) (string, error) {
+func (r *Repository) Build(ctx context.Context, t Tool) (string, error) {
 	binPath := r.BinPath(t.Name())
 
 	if st, err := r.FS.Stat(binPath); err != nil {
@@ -123,7 +101,7 @@ func (r *repositoryImpl) Build(ctx context.Context, t Tool) (string, error) {
 	return binPath, nil
 }
 
-func (r *repositoryImpl) BuildAll(ctx context.Context) error {
+func (r *Repository) BuildAll(ctx context.Context) error {
 	m, err := r.getManifest()
 	if err != nil {
 		return errors.WithStack(err)
@@ -155,7 +133,7 @@ func (r *repositoryImpl) BuildAll(ctx context.Context) error {
 	return nil
 }
 
-func (r *repositoryImpl) Run(ctx context.Context, name string, args ...string) error {
+func (r *Repository) Run(ctx context.Context, name string, args ...string) error {
 	m, err := r.getManifest()
 	if err != nil {
 		return errors.WithStack(err)
@@ -174,7 +152,7 @@ func (r *repositoryImpl) Run(ctx context.Context, name string, args ...string) e
 	return errors.WithStack(r.executor.Exec(ctx, bin, args...))
 }
 
-func (r *repositoryImpl) getManifest() (*Manifest, error) {
+func (r *Repository) getManifest() (*Manifest, error) {
 	if err := r.RequireManifest(); err != nil {
 		return nil, errors.WithStack(err)
 	}

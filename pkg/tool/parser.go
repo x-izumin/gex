@@ -7,26 +7,21 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/spf13/afero"
-	"github.com/x-izumin/gex/pkg/manager"
 )
 
 // Parser retrieve tool packages from given paths.
-type Parser interface {
-	Parse(path string) (*Manifest, error)
+type Parser struct {
+	fs afero.Fs
 }
 
 // NewParser creates a new parser instance.
-func NewParser(fs afero.Fs, _ ...manager.Type) Parser { //nolint:staticcheck
-	return &parserImpl{
+func NewParser(fs afero.Fs) *Parser {
+	return &Parser{
 		fs: fs,
 	}
 }
 
-type parserImpl struct {
-	fs afero.Fs
-}
-
-func (p *parserImpl) Parse(path string) (*Manifest, error) {
+func (p *Parser) Parse(path string) (*Manifest, error) {
 	data, err := afero.ReadFile(p.fs, path)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to read %q", path)

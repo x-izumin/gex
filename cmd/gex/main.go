@@ -87,7 +87,7 @@ func run() error {
 		err = toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
 	case flagRegen:
 		path := filepath.Join(cfg.RootDir, cfg.ManifestName)
-		m, err := tool.NewParser(cfg.FS, cfg.ManagerType).Parse(path)
+		m, err := tool.NewParser(cfg.FS).Parse(path)
 		if err != nil {
 			return errors.Wrapf(err, "%s was not found", path)
 		}
