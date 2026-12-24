@@ -2,9 +2,9 @@ package tool
 
 import (
 	"bytes"
+	"fmt"
 	"html/template"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/afero"
 )
 
@@ -24,11 +24,11 @@ func (w *Writer) Write(path string, m *Manifest) error {
 	buf := new(bytes.Buffer)
 	err := toolsGoTemplate.Execute(buf, m)
 	if err != nil {
-		return errors.Wrap(err, "failed to create a manifest file")
+		return fmt.Errorf("generating manifest file: %w", err)
 	}
 	err = afero.WriteFile(w.fs, path, buf.Bytes(), 0o644)
 	if err != nil {
-		return errors.Wrap(err, "failed to write a manifest file")
+		return fmt.Errorf("writing manifest file back: %w", err)
 	}
 	return nil
 }

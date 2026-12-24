@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -9,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/izumin5210/execx"
-	"github.com/pkg/errors"
 )
 
 // Executor is an interface for executing managers.
@@ -56,7 +56,11 @@ func (e *executorImpl) Exec(ctx context.Context, name string, args ...string) er
 	cmd.Dir = e.cwd
 	cmd.Env = e.env
 	e.log.Println("execute", strings.Join(append([]string{name}, args...), " "))
-	return errors.WithStack(cmd.Run())
+	err := cmd.Run()
+	if err != nil {
+		return fmt.Errorf("running command %q: %w", strings.Join(append([]string{name}, args...), " "), err)
+	}
+	return nil
 }
 
 func (e *executorImpl) Output(ctx context.Context, name string, args ...string) ([]byte, error) {
@@ -67,5 +71,8 @@ func (e *executorImpl) Output(ctx context.Context, name string, args ...string) 
 	cmd.Env = e.env
 	e.log.Println("execute", strings.Join(append([]string{name}, args...), " "))
 	out, err := cmd.Output()
-	return out, errors.WithStack(err)
+	if err != nil {
+		return out, fmt.Errorf("running command %q: %w", strings.Join(append([]string{name}, args...), " "), err)
+	}
+	return nil, nil
 }

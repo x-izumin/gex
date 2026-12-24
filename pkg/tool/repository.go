@@ -2,10 +2,10 @@ package tool
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 
-	"github.com/pkg/errors"
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
@@ -33,7 +33,7 @@ func NewRepository(executor manager.Executor, m *manager.ModManager, cfg *Config
 func (r *Repository) List(ctx context.Context) ([]Tool, error) {
 	m, err := r.getManifest()
 	if err != nil {
-		return nil, errors.WithStack(err)
+		return nil, fmt.Errorf("manifest: %w", err)
 	}
 
 	return m.Tools(), nil
@@ -46,7 +46,7 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 		if strings.Contains(pkg, "@") {
 			err := r.manager.Add(ctx, pkgs, r.Verbose)
 			if err != nil {
-				return errors.Wrap(err, "failed to add tools")
+				return fmt.Errorf("adding tools: %w", err)
 			}
 			break
 		}
@@ -68,18 +68,18 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 
 	err = r.writer.Write(r.ManifestPath(), m)
 	if err != nil {
-		return errors.Wrap(err, "failed to write a manifest file")
+		return fmt.Errorf("writing manifest file: %w", err)
 	}
 
 	err = r.manager.Sync(ctx, r.Verbose)
 	if err != nil {
-		return errors.Wrap(err, "failed to sync packages")
+		return fmt.Errorf("syncing packages: %w", err)
 	}
 
 	for _, t := range tools {
 		_, err = r.Build(ctx, t)
 		if err != nil {
-			return errors.WithStack(err)
+			return fmt.Errorf("building %s: %w", t, err)
 		}
 	}
 	return nil
@@ -92,10 +92,10 @@ func (r *Repository) Build(ctx context.Context, t Tool) (string, error) {
 		r.Log.Println("build", t)
 		err := r.manager.Build(ctx, binPath, string(t), r.Verbose)
 		if err != nil {
-			return "", errors.Wrapf(err, "failed to build %s", t)
+			return "", fmt.Errorf("building %s: %w", t, err)
 		}
 	} else if st.IsDir() {
-		return "", errors.Errorf("%q is a directory", t.Name())
+		return "", fmt.Errorf("%q is a directory", t.Name()) //nolint:err113
 	}
 
 	return binPath, nil
@@ -104,7 +104,7 @@ func (r *Repository) Build(ctx context.Context, t Tool) (string, error) {
 func (r *Repository) BuildAll(ctx context.Context) error {
 	m, err := r.getManifest()
 	if err != nil {
-		return errors.WithStack(err)
+		return fmt.Errorf("manifest: %w", err)
 	}
 
 	var (
@@ -136,30 +136,34 @@ func (r *Repository) BuildAll(ctx context.Context) error {
 func (r *Repository) Run(ctx context.Context, name string, args ...string) error {
 	m, err := r.getManifest()
 	if err != nil {
-		return errors.WithStack(err)
+		return fmt.Errorf("manifest: %w", err)
 	}
 
 	t, ok := m.FindTool(name)
 	if !ok {
-		return errors.Errorf("failed to find the tool %q", name)
+		return fmt.Errorf("failed to find the tool %q", name) //nolint:err113
 	}
 
 	bin, err := r.Build(ctx, t)
 	if err != nil {
-		return errors.WithStack(err)
+		return fmt.Errorf("building %s: %w", t, err)
 	}
 
-	return errors.WithStack(r.executor.Exec(ctx, bin, args...))
+	err = r.executor.Exec(ctx, bin, args...)
+	if err != nil {
+		return fmt.Errorf("executing tool %s: %w", t, err)
+	}
+	return nil
 }
 
 func (r *Repository) getManifest() (*Manifest, error) {
 	if err := r.RequireManifest(); err != nil {
-		return nil, errors.WithStack(err)
+		return nil, err
 	}
 
 	m, err := r.parser.Parse(r.ManifestPath())
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to parse the manifest file")
+		return nil, fmt.Errorf("parsing manifest: %w", err)
 	}
 
 	return m, nil

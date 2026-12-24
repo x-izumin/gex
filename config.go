@@ -54,7 +54,7 @@ func (c *Config) Create() (*tool.Repository, error) {
 	c.setDefaultsIfNeeded()
 	err := c.InferRoot()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("inferring module root: %w", err)
 	}
 
 	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
@@ -77,7 +77,7 @@ func (c *Config) InferRoot() error {
 	}
 	rootDir, err := manager.FindModRoot(c.WorkingDir, c.FS, c.Exec)
 	if err != nil {
-		return fmt.Errorf("error during module root inference: %w", err)
+		return fmt.Errorf("module root inference: %w", err)
 	}
 	if rootDir != "" {
 		c.RootDir = rootDir
