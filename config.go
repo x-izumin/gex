@@ -1,6 +1,7 @@
 package gex
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -70,6 +71,23 @@ func (c *Config) Create() (*tool.Repository, error) {
 	}), nil
 }
 
+func (c *Config) InferRoot() error {
+	if c.RootDir != "" {
+		return nil
+	}
+	rootDir, err := manager.FindModRoot(c.WorkingDir, c.FS, c.Exec)
+	if err != nil {
+		return fmt.Errorf("error during module root inference: %w", err)
+	}
+	if rootDir != "" {
+		c.RootDir = rootDir
+	} else {
+		// If no module root is found, default to the working directory
+		c.RootDir = c.WorkingDir
+	}
+	return nil
+}
+
 func (c *Config) setDefaultsIfNeeded() {
 	d := CreateDefaultConfig()
 
@@ -100,21 +118,4 @@ func (c *Config) setDefaultsIfNeeded() {
 	if c.Logger == nil {
 		c.Logger = d.Logger
 	}
-}
-
-func (c *Config) InferRoot() error {
-	if c.RootDir != "" {
-		return nil
-	}
-	rootDir, err := manager.FindModRoot(c.WorkingDir, c.FS, c.Exec)
-	if err != nil {
-		return err
-	}
-	if rootDir != "" {
-		c.RootDir = rootDir
-	} else {
-		// If no module root is found, default to the working directory
-		c.RootDir = c.WorkingDir
-	}
-	return nil
 }
