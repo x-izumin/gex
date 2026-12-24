@@ -8,8 +8,7 @@ jobs:
     strategy:
       matrix:
         go-version: ['1.21.x', 'oldstable', 'stable']
-        # test-type: ['unit', 'e2e-dep', 'e2e-mod']
-        test-type: ['unit', 'e2e-mod']
+        test-type: ['unit', 'e2e']
       fail-fast: false
 
     steps:
@@ -23,48 +22,9 @@ jobs:
 
     - run: go mod download
 
-    - run: |
-        mkdir -p $GOPATH/bin
-        curl https://raw.githubusercontent.com/golang/dep/master/install.sh | sh
-        echo "$GOPATH/bin" >> $GITHUB_PATH
-      if: matrix.test-type == 'e2e-dep'
-
     - run: go test -v -race ./...
       if: matrix.test-type == 'unit'
 
-    - run: go test -v -run Mod ./...
+    - run: go test -v ./...
       working-directory: ./tests/e2e
-      if: matrix.test-type == 'e2e-mod'
-
-    - run: go test -v -run Dep ./...
-      working-directory: ./tests/e2e
-      if: matrix.test-type == 'e2e-dep'
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/setup-go@v7
-      with:
-        go-version: stable
-
-    - uses: actions/checkout@v7
-
-    - run: go mod download
-
-    - uses: izumin5210/action-go-crossbuild@v1.0.0
-      with:
-        package: ./cmd/gex
-
-    - uses: softprops/action-gh-release@v3
-      with:
-        files: './dist/*'
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      if: startsWith(github.ref, 'refs/tags/')
-
-    - uses: izumin5210/action-homebrew-tap@v1.0.0
-      with:
-        tap: izumin5210/homebrew-tools
-        token: ${{ secrets.GITHUB_TOKEN }}
-        tap-token: ${{ secrets.TAP_GITHUB_TOKEN }}
-      if: startsWith(github.ref, 'refs/tags/')
+      if: matrix.test-type == 'e2e'
