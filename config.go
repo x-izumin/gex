@@ -30,8 +30,11 @@ type Config struct {
 	Logger  *log.Logger
 }
 
-func CreateDefaultConfig() *Config {
-	wd, _ := os.Getwd()
+func CreateDefaultConfig() (*Config, error) {
+	wd, err := os.Getwd()
+	if err != nil {
+		return nil, fmt.Errorf("querying cwd: %w", err)
+	}
 	if wd == "" {
 		wd = "."
 	}
@@ -46,15 +49,14 @@ func CreateDefaultConfig() *Config {
 		BinDirName:   "bin",
 		Logger:       log.New(io.Discard, "", 0),
 	}
-	return cfg
+	return cfg, nil
 }
 
 // Create creates a new instance of tool.Repository to manage development tools.
 func (c *Config) Create() (*tool.Repository, error) {
-	c.setDefaultsIfNeeded()
-	err := c.InferRoot()
+	err := c.setDefaultsIfNeeded()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("tool repo defaults: %w", err)
 	}
 
 	executor := manager.NewExecutor(c.Exec, c.OutWriter, c.ErrWriter, c.InReader, c.WorkingDir, c.Logger)
@@ -77,7 +79,7 @@ func (c *Config) InferRoot() error {
 	}
 	rootDir, err := manager.FindModRoot(c.WorkingDir, c.FS, c.Exec)
 	if err != nil {
-		return fmt.Errorf("error during module root inference: %w", err)
+		return fmt.Errorf("module root inference: %w", err)
 	}
 	if rootDir != "" {
 		c.RootDir = rootDir
@@ -88,8 +90,11 @@ func (c *Config) InferRoot() error {
 	return nil
 }
 
-func (c *Config) setDefaultsIfNeeded() {
-	d := CreateDefaultConfig()
+func (c *Config) setDefaultsIfNeeded() error {
+	d, err := CreateDefaultConfig()
+	if err != nil {
+		return fmt.Errorf("obtaining defaults: %w", err)
+	}
 
 	if c.OutWriter == nil {
 		c.OutWriter = d.OutWriter
@@ -118,4 +123,9 @@ func (c *Config) setDefaultsIfNeeded() {
 	if c.Logger == nil {
 		c.Logger = d.Logger
 	}
+	err = c.InferRoot()
+	if err != nil {
+		return fmt.Errorf("inferring module root: %w", err)
+	}
+	return nil
 }

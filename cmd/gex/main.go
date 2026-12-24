@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/pflag"
 	"github.com/x-izumin/gex"
 	"github.com/x-izumin/gex/pkg/tool"
@@ -61,47 +61,56 @@ func run() error {
 	}
 	toolRepo, err := cfg.Create()
 	if err != nil {
-		return errors.WithStack(err)
+		return fmt.Errorf("repository configuration: %w", err)
 	}
 
 	ctx := context.TODO()
 
 	switch {
 	case len(pkgsToBeAdded) > 0:
-		err = toolRepo.Add(ctx, pkgsToBeAdded...)
+		err := toolRepo.Add(ctx, pkgsToBeAdded...)
+		if err != nil {
+			return fmt.Errorf("adding tools: %w", err)
+		}
 	case flagVersion:
 		fmt.Fprintf(os.Stdout, "%s %s\n", cliName, gex.Version)
 	case flagHelp:
 		printHelp(os.Stdout)
 	case flagBuild:
-		err = toolRepo.BuildAll(ctx)
+		err := toolRepo.BuildAll(ctx)
 		var errs *tool.BuildErrors
 		if errors.As(err, &errs) {
 			for _, err := range errs.Errs {
 				fmt.Fprintln(os.Stdout, err.Error())
 			}
-			return errors.New("failed to build tools")
+			return errors.New("failed to build tools") //nolint:err113
 		}
-		return err //nolint:wrapcheck
+		return fmt.Errorf("building tools: %w", err)
 	case flagInit:
-		err = toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
+		err := toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
+		if err != nil {
+			return fmt.Errorf("initializing manifest: %w", err)
+		}
 	case flagRegen:
 		path := filepath.Join(cfg.RootDir, cfg.ManifestName)
 		m, err := tool.NewParser(cfg.FS).Parse(path)
 		if err != nil {
-			return errors.Wrapf(err, "%s was not found", path)
+			return fmt.Errorf("parsing %s: %w", path, err)
 		}
 		err = tool.NewWriter(cfg.FS).Write(path, m)
 		if err != nil {
-			return errors.WithStack(err)
+			return fmt.Errorf("writing %s: %w", path, err)
 		}
 	case len(args) > 0:
-		err = toolRepo.Run(ctx, args[0], args[1:]...)
+		err := toolRepo.Run(ctx, args[0], args[1:]...)
+		if err != nil {
+			return fmt.Errorf("running tool: %w", err)
+		}
 	default:
 		printHelp(os.Stdout)
 	}
 
-	return errors.WithStack(err)
+	return nil
 }
 
 func printHelp(w io.Writer) {

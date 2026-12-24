@@ -1,10 +1,10 @@
 package tool
 
 import (
+	"fmt"
 	"log"
 	"path/filepath"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/afero"
 )
 
@@ -22,9 +22,9 @@ type Config struct {
 // RequireManifest returns an error if the manifest file does not exist.
 func (c *Config) RequireManifest() error {
 	if ok, err := afero.Exists(c.FS, c.ManifestPath()); err != nil {
-		return errors.WithStack(err)
+		return fmt.Errorf("checking manifest existence: %w", err)
 	} else if !ok {
-		return errors.Errorf("could not find %s", c.ManifestPath())
+		return fmt.Errorf("could not find %s", c.ManifestPath()) //nolint:err113
 	}
 	return nil
 }

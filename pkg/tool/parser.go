@@ -1,11 +1,11 @@
 package tool
 
 import (
+	"fmt"
 	"go/parser"
 	"go/token"
 	"strconv"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/afero"
 )
 
@@ -24,13 +24,13 @@ func NewParser(fs afero.Fs) *Parser {
 func (p *Parser) Parse(path string) (*Manifest, error) {
 	data, err := afero.ReadFile(p.fs, path)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to read %q", path)
+		return nil, fmt.Errorf("reading %q: %w", path, err)
 	}
 
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "", string(data), parser.ImportsOnly)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to parse %q", path)
+		return nil, fmt.Errorf("parsing Go source %q: %w", path, err)
 	}
 
 	tools := make([]Tool, 0, len(f.Imports))

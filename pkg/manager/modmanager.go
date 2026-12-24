@@ -2,8 +2,7 @@ package manager
 
 import (
 	"context"
-
-	"github.com/pkg/errors"
+	"fmt"
 )
 
 // ModManager is an implementation of [Interface] for Go Modules.
@@ -24,7 +23,11 @@ func (m *ModManager) Add(ctx context.Context, pkgs []string, verbose bool) error
 		args = append(args, "-v")
 	}
 	args = append(args, pkgs...)
-	return errors.WithStack(m.executor.Exec(ctx, "go", args...))
+	err := m.executor.Exec(ctx, "go", args...)
+	if err != nil {
+		return fmt.Errorf("go get: %w", err)
+	}
+	return nil
 }
 
 func (m *ModManager) Build(ctx context.Context, binPath, pkg string, verbose bool) error {
@@ -33,7 +36,11 @@ func (m *ModManager) Build(ctx context.Context, binPath, pkg string, verbose boo
 		args = append(args, "-v")
 	}
 	args = append(args, pkg)
-	return errors.WithStack(m.executor.Exec(ctx, "go", args...))
+	err := m.executor.Exec(ctx, "go", args...)
+	if err != nil {
+		return fmt.Errorf("go build: %w", err)
+	}
+	return nil
 }
 
 func (m *ModManager) Sync(ctx context.Context, verbose bool) error {
@@ -41,5 +48,9 @@ func (m *ModManager) Sync(ctx context.Context, verbose bool) error {
 	if verbose {
 		args = append(args, "-v")
 	}
-	return errors.WithStack(m.executor.Exec(ctx, "go", args...))
+	err := m.executor.Exec(ctx, "go", args...)
+	if err != nil {
+		return fmt.Errorf("go mod tidy: %w", err)
+	}
+	return nil
 }

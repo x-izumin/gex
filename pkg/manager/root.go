@@ -3,10 +3,10 @@ package manager
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"path/filepath"
 
 	"github.com/izumin5210/execx"
-	pkgErrors "github.com/pkg/errors"
 	"github.com/spf13/afero"
 )
 
@@ -17,14 +17,14 @@ func FindModRoot(workDir string, fs afero.Fs, exec *execx.Executor) (string, err
 
 	out, err := exec.Command("go", "env", "GOMOD").CombinedOutput()
 	if err != nil {
-		errs = append(errs, pkgErrors.Wrap(err, "failed to run `go env GOMOD`"))
+		errs = append(errs, fmt.Errorf("running \"go env GOMOD\": %w", err))
 	} else if len(bytes.TrimRight(out, "\n")) > 0 {
 		return filepath.Dir(string(out)), nil
 	}
 
 	dir, err := findDirWithManifest(workDir, fs, "go.mod")
 	if err != nil {
-		errs = append(errs, pkgErrors.Wrap(err, "failed to find a go.mod file"))
+		errs = append(errs, fmt.Errorf("looking for go.mod: %w", err))
 	} else if dir != "" {
 		return dir, nil
 	}
@@ -37,7 +37,7 @@ func FindModRoot(workDir string, fs afero.Fs, exec *execx.Executor) (string, err
 func findDirWithManifest(from string, fs afero.Fs, manifest string) (string, error) {
 	for {
 		if ok, err := afero.Exists(fs, filepath.Join(from, manifest)); err != nil {
-			return "", pkgErrors.WithStack(err)
+			return "", fmt.Errorf("checking for %s: %w", manifest, err)
 		} else if ok {
 			return from, nil
 		}
