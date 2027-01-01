@@ -77,7 +77,9 @@ func run() error {
 		printHelp(os.Stdout)
 	case flagBuild:
 		err := toolRepo.BuildAll(ctx)
-		return fmt.Errorf("building tools: %w", err)
+		if err != nil {
+			return fmt.Errorf("building tools: %w", err)
+		}
 	case flagInit:
 		err := toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
 		if err != nil {
