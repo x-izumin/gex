@@ -16,15 +16,15 @@ func ParseToolsGo(src string) (ToolsGo, error) {
 		return ToolsGo{}, fmt.Errorf("parsing tools.go: %w", err)
 	}
 
-	var deps []string
+	deps := make(map[string]struct{}, len(f.Imports))
 
 	for _, s := range f.Imports {
 		if pkg, err := strconv.Unquote(s.Path.Value); err == nil {
-			deps = append(deps, pkg)
+			deps[pkg] = struct{}{}
 		}
 	}
 
-	buildsSet := make(map[string]struct{})
+	builds := make(map[string]struct{}, len(deps))
 
 	for _, c := range f.Comments {
 		for _, t := range c.List {
@@ -49,15 +49,10 @@ func ParseToolsGo(src string) (ToolsGo, error) {
 				if cut, ok := strings.CutPrefix(path, "./vendor/"); ok {
 					path = cut
 				}
-				buildsSet[path] = struct{}{}
+				if _, ok := deps[path]; ok {
+					builds[path] = struct{}{}
+				}
 			}
-		}
-	}
-
-	var builds []string
-	for _, path := range deps {
-		if _, ok := buildsSet[path]; ok {
-			builds = append(builds, path)
 		}
 	}
 

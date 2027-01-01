@@ -44,7 +44,7 @@ func (r *Repository) List(ctx context.Context) ([]Tool, error) {
 		if entry.GoModIndex > 0 {
 			flag |= ToolFlagTool
 		}
-		if entry.ToolsGoIndex > 0 {
+		if entry.InToolsGo {
 			flag |= ToolFlagRun
 			if entry.Builds {
 				flag |= ToolFlagBuild
@@ -63,9 +63,10 @@ func (r *Repository) List(ctx context.Context) ([]Tool, error) {
 		if c != 0 {
 			return c
 		}
-		c = cmp.Compare(aEntry.ToolsGoIndex, bEntry.ToolsGoIndex)
-		if c != 0 {
-			return c
+		if aEntry.InToolsGo && !bEntry.InToolsGo {
+			return -1
+		} else if !aEntry.InToolsGo && bEntry.InToolsGo {
+			return 1
 		}
 		if aEntry.Builds && !bEntry.Builds {
 			return -1
@@ -100,9 +101,7 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 	for _, versionedPkg := range pkgs {
 		pkg, _, _ := strings.Cut(versionedPkg, "@")
 		toolData := s.ToolMap[pkg]
-		if toolData.ToolsGoIndex == 0 {
-			toolData.ToolsGoIndex = s.FreshToolsGoIndex()
-		}
+		toolData.InToolsGo = true
 		toolData.Builds = true
 		s.ToolMap[pkg] = toolData
 	}

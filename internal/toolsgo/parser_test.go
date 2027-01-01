@@ -40,17 +40,17 @@ import (
 //go:generate go build -v -o=./bin/protoc-gen-swagger github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger
 `,
 			want: toolsgo.ToolsGo{
-				Deps: []string{
-					"github.com/gogo/protobuf/protoc-gen-gogofast",
-					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway",
-					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger",
-					"github.com/volatiletech/sqlboiler",
-					"github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql",
+				Deps: map[string]struct{}{
+					"github.com/gogo/protobuf/protoc-gen-gogofast":                   {},
+					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway": {},
+					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger":      {},
+					"github.com/volatiletech/sqlboiler":                              {},
+					"github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql":       {},
 				},
-				Builds: []string{
-					"github.com/gogo/protobuf/protoc-gen-gogofast",
-					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway",
-					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger",
+				Builds: map[string]struct{}{
+					"github.com/gogo/protobuf/protoc-gen-gogofast":                   {},
+					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway": {},
+					"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger":      {},
 				},
 			},
 		},
