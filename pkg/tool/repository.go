@@ -62,7 +62,10 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 
 	for i, pkg := range pkgs {
 		pkg = strings.SplitN(pkg, "@", 2)[0]
-		t := Tool(pkg)
+		t := Tool{
+			Path: pkg,
+			Flag: ToolFlagRun | ToolFlagBuild,
+		}
 		m.AddTool(t)
 		tools[i] = t
 	}
@@ -80,7 +83,7 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 	for _, t := range tools {
 		_, err = r.Build(ctx, t)
 		if err != nil {
-			return fmt.Errorf("building %s: %w", t, err)
+			return fmt.Errorf("building %s: %w", t.Path, err)
 		}
 	}
 	return nil
@@ -91,9 +94,9 @@ func (r *Repository) Build(ctx context.Context, t Tool) (string, error) {
 
 	if st, err := r.FS.Stat(binPath); err != nil {
 		r.Log.Println("build", t)
-		err := r.manager.Build(ctx, binPath, string(t), r.Verbose)
+		err := r.manager.Build(ctx, binPath, t.Path, r.Verbose)
 		if err != nil {
-			return "", fmt.Errorf("building %s: %w", t, err)
+			return "", fmt.Errorf("building %s: %w", t.Path, err)
 		}
 	} else if st.IsDir() {
 		return "", fmt.Errorf("%q is a directory", t.Name()) //nolint:err113
@@ -149,12 +152,12 @@ func (r *Repository) Run(ctx context.Context, name string, args ...string) error
 
 	bin, err := r.Build(ctx, t)
 	if err != nil {
-		return fmt.Errorf("building %s: %w", t, err)
+		return fmt.Errorf("building %s: %w", t.Path, err)
 	}
 
 	err = r.executor.Exec(ctx, bin, args...)
 	if err != nil {
-		return fmt.Errorf("executing tool %s: %w", t, err)
+		return fmt.Errorf("executing tool %s: %w", t.Path, err)
 	}
 	return nil
 }

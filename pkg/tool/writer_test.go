@@ -13,11 +13,11 @@ func TestWriter_Write(t *testing.T) {
 	writer := tool.NewWriter(fs)
 
 	in := tool.NewManifest([]tool.Tool{
-		"github.com/gogo/protobuf/protoc-gen-gogofast",
-		"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway",
-		"github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger",
-		"github.com/volatiletech/sqlboiler",
-		"github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql",
+		{Path: "github.com/gogo/protobuf/protoc-gen-gogofast", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/volatiletech/sqlboiler", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
 	})
 	path := "/home/src/awesomeapp/tools"
 
