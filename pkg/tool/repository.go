@@ -149,7 +149,7 @@ func (r *Repository) Build(ctx context.Context, toolPath string) (string, error)
 func (r *Repository) BuildAll(ctx context.Context) error {
 	tools, err := r.List(ctx)
 	if err != nil {
-		return fmt.Errorf("listing tools: %w", err)
+		return fmt.Errorf("listing dependencies to build: %w", err)
 	}
 
 	var wg sync.WaitGroup
