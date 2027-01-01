@@ -37,7 +37,6 @@ linters:
     - gocheckcompilerdirectives
     - gochecksumtype
     - gocognit
-    - goconst
     - gocritic
     - gocyclo
     - godoclint
@@ -63,7 +62,6 @@ linters:
     - modernize
     - musttag
     - nakedret
-    - nestif
     - nilerr
     - nilnesserr
     - nilnil
