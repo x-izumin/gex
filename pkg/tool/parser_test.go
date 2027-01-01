@@ -40,11 +40,11 @@ import (
 	}
 
 	want := []tool.Tool{
-		tool.Tool("github.com/gogo/protobuf/protoc-gen-gogofast"),
-		tool.Tool("github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway"),
-		tool.Tool("github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger"),
-		tool.Tool("github.com/volatiletech/sqlboiler"),
-		tool.Tool("github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql"),
+		{Path: "github.com/gogo/protobuf/protoc-gen-gogofast", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/volatiletech/sqlboiler", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
+		{Path: "github.com/volatiletech/sqlboiler/drivers/sqlboiler-psql", Flag: tool.ToolFlagRun | tool.ToolFlagBuild},
 	}
 
 	if diff := cmp.Diff(out.Tools(), want); diff != "" {

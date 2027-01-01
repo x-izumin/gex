@@ -12,8 +12,8 @@ func Test_Tool_Name(t *testing.T) {
 		t    tool.Tool
 		want string
 	}{
-		{name: "no version", t: "github.com/foo/bar", want: "bar"},
-		{name: "v2", t: "github.com/foo/bar/v2", want: "bar"},
+		{name: "no version", t: tool.Tool{Path: "github.com/foo/bar", Flag: tool.ToolFlagRun | tool.ToolFlagBuild}, want: "bar"},
+		{name: "v2", t: tool.Tool{Path: "github.com/foo/bar/v2", Flag: tool.ToolFlagRun | tool.ToolFlagBuild}, want: "bar"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

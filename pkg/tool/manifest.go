@@ -34,12 +34,12 @@ func (m *Manifest) Tools() []Tool {
 	n := len(m.toolMap)
 	s := make([]string, 0, n)
 	for _, t := range m.toolMap {
-		s = append(s, string(t))
+		s = append(s, t.Path)
 	}
 	sort.StringSlice(s).Sort()
 	ts := make([]Tool, n)
 	for i, t := range s {
-		ts[i] = Tool(t)
+		ts[i] = Tool{Path: t, Flag: ToolFlagRun | ToolFlagBuild}
 	}
 	return ts
 }

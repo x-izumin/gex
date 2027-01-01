@@ -37,7 +37,7 @@ func (p *Parser) Parse(path string) (*Manifest, error) {
 
 	for _, s := range f.Imports {
 		if pkg, err := strconv.Unquote(s.Path.Value); err == nil {
-			tools = append(tools, Tool(pkg))
+			tools = append(tools, Tool{Path: pkg, Flag: ToolFlagRun | ToolFlagBuild})
 		}
 	}
 
