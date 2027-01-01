@@ -6,11 +6,9 @@ import (
 	"io"
 	"log"
 	"os"
-	"path/filepath"
 
 	"github.com/spf13/pflag"
 	"github.com/x-izumin/gex"
-	"github.com/x-izumin/gex/pkg/tool"
 )
 
 const (
@@ -86,14 +84,9 @@ func run() error {
 			return fmt.Errorf("initializing manifest: %w", err)
 		}
 	case flagRegen:
-		path := filepath.Join(cfg.RootDir, cfg.ManifestName)
-		m, err := tool.NewParser(cfg.FS).Parse(path)
+		err := toolRepo.RegenerateToolsGo(ctx)
 		if err != nil {
-			return fmt.Errorf("parsing %s: %w", path, err)
-		}
-		err = tool.NewWriter(cfg.FS).Write(path, m)
-		if err != nil {
-			return fmt.Errorf("writing %s: %w", path, err)
+			return fmt.Errorf("regenerating manifests: %w", err)
 		}
 	case len(args) > 0:
 		err := toolRepo.Run(ctx, args[0], args[1:]...)
