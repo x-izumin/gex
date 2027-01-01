@@ -1,15 +1,17 @@
 package tool
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
+	"os"
+	"slices"
 	"strings"
 	"sync"
 
-	"github.com/spf13/afero"
-	"github.com/x-izumin/gex/internal/toolsgo"
+	"github.com/x-izumin/gex/internal/manifestset"
+	"github.com/x-izumin/gex/internal/modutil"
 	"github.com/x-izumin/gex/pkg/manager"
 )
 
@@ -31,25 +33,53 @@ func NewRepository(executor manager.Executor, m *manager.ModManager, cfg *Config
 }
 
 func (r *Repository) List(ctx context.Context) ([]Tool, error) {
-	toolsGo, err := r.readToolsGo(false)
+	s, err := manifestset.ReadManifestSet(r.FS, r.BaseDir())
 	if err != nil {
-		return nil, fmt.Errorf("manifest: %w", err)
+		return nil, fmt.Errorf("reading manifests: %w", err)
 	}
 
-	toolList := make([]Tool, 0, len(toolsGo.Deps))
-	for path := range toolsGo.Deps {
-		flag := ToolFlagRun
-		if _, ok := toolsGo.Builds[path]; ok {
-			flag |= ToolFlagBuild
+	var tools []Tool
+	for path, entry := range s.ToolMap {
+		var flag ToolFlag
+		if entry.GoModIndex > 0 {
+			flag |= ToolFlagTool
 		}
-		toolList = append(toolList, Tool{
+		if entry.InToolsGo {
+			flag |= ToolFlagRun
+			if entry.Builds {
+				flag |= ToolFlagBuild
+			}
+		}
+		tools = append(tools, Tool{
 			Path: path,
 			Flag: flag,
 		})
 	}
-	return toolList, nil
+	slices.SortFunc(tools, func(a, b Tool) int {
+		aEntry := s.ToolMap[a.Path]
+		bEntry := s.ToolMap[b.Path]
+
+		c := cmp.Compare(aEntry.GoModIndex, bEntry.GoModIndex)
+		if c != 0 {
+			return c
+		}
+		if aEntry.InToolsGo && !bEntry.InToolsGo {
+			return -1
+		} else if !aEntry.InToolsGo && bEntry.InToolsGo {
+			return 1
+		}
+		if aEntry.Builds && !bEntry.Builds {
+			return -1
+		} else if !aEntry.Builds && bEntry.Builds {
+			return 1
+		}
+		return cmp.Compare(a.Path, b.Path)
+	})
+	return tools, nil
 }
 
+// Add adds new tools to the repository.
+// The packages may include version suffixes `@version`. In this case, it internally calls `go mod` to add the specific version.
 func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 	r.Log.Println("add", strings.Join(pkgs, ", "))
 
@@ -57,34 +87,28 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 		if strings.Contains(pkg, "@") {
 			err := r.manager.Add(ctx, pkgs, r.Verbose)
 			if err != nil {
-				return fmt.Errorf("adding tools: %w", err)
+				return fmt.Errorf("adding tool %s: %w", pkg, err)
 			}
 			break
 		}
 	}
 
-	toolsGo, err := r.readToolsGo(true)
+	s, err := manifestset.ReadManifestSet(r.FS, r.BaseDir())
 	if err != nil {
-		return fmt.Errorf("reading tools.go: %w", err)
+		return fmt.Errorf("reading manifests: %w", err)
 	}
 
-	tools := make([]Tool, len(pkgs))
-
-	for i, pkg := range pkgs {
-		pkg = strings.SplitN(pkg, "@", 2)[0]
-		toolsGo.Deps[pkg] = struct{}{}
-		toolsGo.Builds[pkg] = struct{}{}
-
-		t := Tool{
-			Path: pkg,
-			Flag: ToolFlagRun | ToolFlagBuild,
-		}
-		tools[i] = t
+	for _, versionedPkg := range pkgs {
+		pkg, _, _ := strings.Cut(versionedPkg, "@")
+		toolData := s.ToolMap[pkg]
+		toolData.InToolsGo = true
+		toolData.Builds = true
+		s.ToolMap[pkg] = toolData
 	}
 
-	err = r.writeToolsGo(toolsGo)
+	err = s.Write(r.FS, r.BaseDir())
 	if err != nil {
-		return fmt.Errorf("writing tools.go: %w", err)
+		return fmt.Errorf("writing manifests back: %w", err)
 	}
 
 	err = r.manager.Sync(ctx, r.Verbose)
@@ -92,26 +116,31 @@ func (r *Repository) Add(ctx context.Context, pkgs ...string) error {
 		return fmt.Errorf("syncing packages: %w", err)
 	}
 
-	for _, t := range tools {
-		_, err = r.Build(ctx, t)
+	for _, versionedPkg := range pkgs {
+		pkg, _, _ := strings.Cut(versionedPkg, "@")
+		_, err = r.Build(ctx, pkg)
 		if err != nil {
-			return fmt.Errorf("building %s: %w", t.Path, err)
+			return fmt.Errorf("building %s: %w", pkg, err)
 		}
 	}
 	return nil
 }
 
-func (r *Repository) Build(ctx context.Context, t Tool) (string, error) {
-	binPath := r.BinPath(t.Name())
+func (r *Repository) Build(ctx context.Context, toolPath string) (string, error) {
+	toolName := modutil.ShortName(toolPath)
+	binPath := r.BinPath(toolName)
 
-	if st, err := r.FS.Stat(binPath); err != nil {
-		r.Log.Println("build", t)
-		err := r.manager.Build(ctx, binPath, t.Path, r.Verbose)
+	st, err := r.FS.Stat(binPath)
+	if os.IsNotExist(err) { //nolint:gocritic
+		r.Log.Println("build", toolName)
+		err := r.manager.Build(ctx, binPath, toolPath, r.Verbose)
 		if err != nil {
-			return "", fmt.Errorf("building %s: %w", t.Path, err)
+			return "", fmt.Errorf("building %s: %w", toolPath, err)
 		}
+	} else if err != nil {
+		return "", fmt.Errorf("stat %q: %w", binPath, err)
 	} else if st.IsDir() {
-		return "", fmt.Errorf("%q is a directory", t.Name()) //nolint:err113
+		return "", fmt.Errorf("%q is a directory", binPath) //nolint:err113
 	}
 
 	return binPath, nil
@@ -126,13 +155,14 @@ func (r *Repository) BuildAll(ctx context.Context) error {
 	var wg sync.WaitGroup
 	errs := make([]error, len(tools))
 
-	for i, t := range tools {
+	for i, tool := range tools {
 		i := i
-		t := t
+		tool := tool
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := r.Build(ctx, t)
+			_, err := r.Build(ctx, tool.Path)
 			if err != nil {
 				errs[i] = err
 			}
@@ -145,7 +175,6 @@ func (r *Repository) BuildAll(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("building tools: %w", err)
 	}
-
 	return nil
 }
 
@@ -155,77 +184,45 @@ func (r *Repository) Run(ctx context.Context, name string, args ...string) error
 		return fmt.Errorf("listing tools: %w", err)
 	}
 
-	t, err := findTool(tools, name)
-	if err != nil {
-		return fmt.Errorf("failed to find the tool %q: %w", name, err)
+	tools = slices.DeleteFunc(tools, func(t Tool) bool {
+		return modutil.ShortName(t.Path) != name
+	})
+
+	if len(tools) == 0 {
+		return fmt.Errorf("tool %q not found", name) //nolint:err113
+	} else if len(tools) > 1 {
+		return fmt.Errorf("ambiguous tool %q: %v", name, tools) //nolint:err113
 	}
 
-	bin, err := r.Build(ctx, t)
-	if err != nil {
-		return fmt.Errorf("building %s: %w", t.Path, err)
-	}
+	tool := tools[0]
 
-	err = r.executor.Exec(ctx, bin, args...)
-	if err != nil {
-		return fmt.Errorf("executing tool %s: %w", t.Path, err)
-	}
-	return nil
-}
-
-func (r *Repository) RegenerateToolsGo(ctx context.Context) error {
-	path := filepath.Join(r.RootDir, r.ManifestName)
-	m, err := NewParser(r.FS).Parse(path)
-	if err != nil {
-		return fmt.Errorf("parsing %s: %w", path, err)
-	}
-	err = NewWriter(r.FS).Write(path, m)
-	if err != nil {
-		return fmt.Errorf("writing %s: %w", path, err)
-	}
-	return nil
-}
-
-func (r *Repository) readToolsGo(allowMissing bool) (toolsgo.ToolsGo, error) {
-	toolsGoSrc, err := afero.ReadFile(r.FS, r.ManifestPath())
-	if allowMissing && errors.Is(err, afero.ErrFileNotFound) {
-		return toolsgo.ToolsGo{Deps: map[string]struct{}{}, Builds: map[string]struct{}{}}, nil
-	} else if err != nil {
-		return toolsgo.ToolsGo{}, fmt.Errorf("reading tools.go: %w", err)
-	}
-
-	toolsGo, err := toolsgo.ParseToolsGo(string(toolsGoSrc))
-	if err != nil {
-		return toolsgo.ToolsGo{}, fmt.Errorf("parsing tools.go: %w", err)
-	}
-
-	return toolsGo, nil
-}
-
-func (r *Repository) writeToolsGo(toolsGo toolsgo.ToolsGo) error {
-	toolsGoSrc := toolsGo.Generate()
-
-	err := afero.WriteFile(r.FS, r.ManifestPath(), []byte(toolsGoSrc), 0o644)
-	if err != nil {
-		return fmt.Errorf("writing tools.go: %w", err)
-	}
-	return nil
-}
-
-func findTool(tools []Tool, shortName string) (Tool, error) {
-	count := 0
-	var found Tool
-	for _, t := range tools {
-		if t.Name() == shortName {
-			count++
-			found = t
+	if tool.Flag&ToolFlagTool != 0 {
+		// Eligible for `go tool`
+		err := r.executor.Exec(ctx, "go", append([]string{"tool", name}, args...)...)
+		if err != nil {
+			return fmt.Errorf("executing go tool %s: %w", name, err)
 		}
+		return nil
+	} else {
+		// It must have ToolFlagRun set (meaning it is eligible for `go run`)
+		// It might also be eligible for `./bin/<tool>` (if ToolFlagBin is set), but we no longer need to do that.
+		err := r.executor.Exec(ctx, "go", append([]string{"run", tool.Path}, args...)...)
+		if err != nil {
+			return fmt.Errorf("executing go run %s: %w", tool.Path, err)
+		}
+		return nil
+	}
+}
+
+func (r *Repository) RegenerateManifests(ctx context.Context) error {
+	s, err := manifestset.ReadManifestSet(r.FS, r.BaseDir())
+	if err != nil {
+		return fmt.Errorf("reading manifest set: %w", err)
 	}
 
-	if count == 0 {
-		return Tool{}, fmt.Errorf("tool %q not found", shortName) //nolint:err113
-	} else if count > 1 {
-		return Tool{}, fmt.Errorf("ambiguous tool %q", shortName) //nolint:err113
+	err = s.Write(r.FS, r.BaseDir())
+	if err != nil {
+		return fmt.Errorf("writing manifest set: %w", err)
 	}
-
-	return found, nil
+	return nil
 }

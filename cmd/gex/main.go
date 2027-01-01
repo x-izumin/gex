@@ -84,7 +84,7 @@ func run() error {
 			return fmt.Errorf("initializing manifest: %w", err)
 		}
 	case flagRegen:
-		err := toolRepo.RegenerateToolsGo(ctx)
+		err := toolRepo.RegenerateManifests(ctx)
 		if err != nil {
 			return fmt.Errorf("regenerating manifests: %w", err)
 		}
