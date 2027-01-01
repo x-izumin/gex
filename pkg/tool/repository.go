@@ -2,6 +2,7 @@ package tool
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -107,27 +108,29 @@ func (r *Repository) BuildAll(ctx context.Context) error {
 		return fmt.Errorf("manifest: %w", err)
 	}
 
-	var (
-		wg   sync.WaitGroup
-		errs BuildErrors
-	)
+	tools := m.Tools()
 
-	for _, t := range m.Tools() {
+	var wg sync.WaitGroup
+	errs := make([]error, len(tools))
+
+	for i, t := range tools {
+		i := i
 		t := t
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err = r.Build(ctx, t)
+			_, err := r.Build(ctx, t)
 			if err != nil {
-				errs.Append(t, err)
+				errs[i] = err
 			}
 		}()
 	}
 
 	wg.Wait()
 
-	if !errs.Empty() {
-		return &errs
+	err = errors.Join(errs...)
+	if err != nil {
+		return fmt.Errorf("building tools: %w", err)
 	}
 
 	return nil
