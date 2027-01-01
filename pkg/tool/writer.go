@@ -43,7 +43,7 @@ package tools
 // tool dependencies
 import (
 {{- range $t := .Tools}}
-	_ "{{$t}}"
+	_ "{{$t.Path}}"
 {{- end}}
 )
 
@@ -51,6 +51,6 @@ import (
 //  go generate ./tools.go
 //
 {{- range $t := .Tools}}
-//go:generate go build -v -o=./bin/{{$t.Name}} {{$t}}
+//go:generate go build -v -o=./bin/{{$t.Name}} {{$t.Path}}
 {{- end}}
 `))
