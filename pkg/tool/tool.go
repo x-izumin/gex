@@ -1,6 +1,11 @@
 package tool
 
-import "github.com/x-izumin/gex/internal/modutil"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/x-izumin/gex/internal/modutil"
+)
 
 // Tool represents a go package of a tool dependency.
 type Tool struct {
@@ -27,3 +32,23 @@ const (
 	// It must be used in conjunction with [ToolFlagRun].
 	ToolFlagBuild
 )
+
+func (f ToolFlag) GoString() string {
+	var elems []string
+	if f&ToolFlagTool != 0 {
+		elems = append(elems, "tool.ToolFlagTool")
+		f &^= ToolFlagTool
+	}
+	if f&ToolFlagRun != 0 {
+		elems = append(elems, "tool.ToolFlagRun")
+		f &^= ToolFlagRun
+	}
+	if f&ToolFlagBuild != 0 {
+		elems = append(elems, "tool.ToolFlagBuild")
+		f &^= ToolFlagBuild
+	}
+	if len(elems) == 0 || f != 0 {
+		elems = append(elems, fmt.Sprintf("0x%x", f))
+	}
+	return strings.Join(elems, "|")
+}
