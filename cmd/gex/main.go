@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -78,13 +77,6 @@ func run() error {
 		printHelp(os.Stdout)
 	case flagBuild:
 		err := toolRepo.BuildAll(ctx)
-		var errs *tool.BuildErrors
-		if errors.As(err, &errs) {
-			for _, err := range errs.Errs {
-				fmt.Fprintln(os.Stdout, err.Error())
-			}
-			return errors.New("failed to build tools") //nolint:err113
-		}
 		return fmt.Errorf("building tools: %w", err)
 	case flagInit:
 		err := toolRepo.Add(ctx, "github.com/x-izumin/gex/cmd/gex")
